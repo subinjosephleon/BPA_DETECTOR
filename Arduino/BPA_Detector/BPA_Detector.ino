@@ -4,7 +4,7 @@
 // Bench demonstration only. Replace the synthetic model with measured calibration.
 const byte UV[] = {4, 5, 6};  // 255, 278, 310 nm driver enables
 const byte RED = 8, GREEN = 9, YELLOW = 10, CLOSED = 7;
-const byte ADC = 0x48;
+const byte ADS_ADDRESS = 0x48;
 float blank[3];
 bool ready = false;
 
@@ -20,15 +20,15 @@ void light(byte pin) {
 
 bool conversion(float &value) {
   if (digitalRead(CLOSED) != LOW) return false;
-  Wire.beginTransmission(ADC);
+  Wire.beginTransmission(ADS_ADDRESS);
   Wire.write(1);
   Wire.write(0xC3); // single-shot AIN0 to GND, +/-4.096 V
   Wire.write(0x83); // 128 SPS, comparator disabled
   if (Wire.endTransmission() != 0) return false;
   delay(12);
-  Wire.beginTransmission(ADC);
+  Wire.beginTransmission(ADS_ADDRESS);
   Wire.write(0);
-  if (Wire.endTransmission() != 0 || Wire.requestFrom(ADC, (byte)2) != 2) return false;
+  if (Wire.endTransmission() != 0 || Wire.requestFrom(ADS_ADDRESS, (byte)2) != 2) return false;
   uint16_t raw = (uint16_t)Wire.read() << 8;
   raw |= Wire.read();
   if (raw >= 32767 || digitalRead(CLOSED) != LOW) return false;
