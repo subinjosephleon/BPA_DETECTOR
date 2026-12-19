@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPA • Design comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#142f43;font:16px/1.5 system-ui}main{max-width:1040px;margin:auto;padding:4vw 18px}h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.045em;margin:6px 0}small,b,summary{font-weight:650}small{letter-spacing:.13em;color:#126960}p{margin:6px 0 18px}section,details{background:white;padding:22px;border-radius:18px;margin:14px 0}section.bench{background:#102638;color:white;padding:12px}svg{display:block;width:100%}text{fill:#def3ff;text-anchor:middle;font:16px system-ui}button,input{font:inherit;border-radius:8px;padding:9px;border:1px solid #b5cad2;background:white;color:inherit}button,summary{cursor:pointer}button:hover,button:focus{background:#dbf4ef}input{display:block;width:100%;margin-top:5px}label{font-size:14px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}strong{display:block;font-size:25px}#result{border-left:6px solid var(--led)}#lamp{fill:var(--led)}#off{fill:#516678}#signal{height:12px;background:#078877;border-radius:10px}aside{background:#e5edf1;border-radius:10px;margin:12px 0}a{color:#006a72}summary{margin-bottom:10px}
+</style>
+<main><small>VIRTUAL LAB &nbsp; / &nbsp; DESIGN COMPARISON</small>
+<h1>Can we isolate the BPA signal?</h1>
+<p>Compare the original 278 nm sensor with two upgrades. Try a trace sample, then test what happens when a different chemical sticks to the cartridge.</p>
+<section class="bench" style="padding:23px"><small style="color:#88e4d4">PROPOSED OPTICAL BENCH</small>
+<h2 style="margin:8px 0">Water → BPA-selective cartridge → concentrated extract</h2>
+278 nm LED &nbsp; → &nbsp; 1 cm quartz cell &nbsp; → &nbsp; UV photodiode + amplifier &nbsp; → &nbsp; Arduino UNO</section>
+<section><div class="row"><button onclick="test(0,0,1)">Blank</button><button onclick="test(1,0,1)">Trace BPA</button><button onclick="test(0,5,1)">Other chemical</button><button onclick="test(1,5,1)">Mixture</button><button onclick="test(0,5,30)">Cross-reacting chemical</button></div>
+<div class="grid" id="inputs"></div><p style="margin:14px 0 0">The other chemical is measured in BPA-equivalent µg/L, meaning it produces the same UV absorption as that amount of BPA before extraction.</p></section>
+<div id="output" aria-live="polite"></div>
+<details open><summary>What controls the result?</summary>
+<p>Volume ratio = water volume divided by final extract volume. For example, 100 mL concentrated into 1 mL gives 100×. Recovery is the percentage of each compound reaching the extract. The model assumes a linear response without cartridge saturation and a matched solvent blank.</p>
+<p>For each design, effective concentration C = volume ratio × (BPA × BPA recovery fraction + other × other recovery fraction). Without extraction both fractions and the ratio equal 1. Expected detector reading = 900 × 10^(−4000 C / 228290000), using the original 278 nm model.</p>
+<p>Each simulated trial compares independent blank and sample averages. We approximate each average with Gaussian noise of SD √[(2² + 1/12)/N + drift²] in ADC counts, including approximate rounding noise. The original uses N = 1. A drop above three SDs of the difference triggers a signal. The same 10,000 seeded noise draws are used across designs. The 50% trigger point assumes BPA alone and is not a validated detection limit.</p>
+<p>All cartridge and noise settings are hypothetical. This simplified model omits extraction variability, contamination, solvent effects and changes in absorptivity. Test process blanks, spiked samples and related compounds across multiple days. A positive UV screen cannot establish identity or water safety.</p>
+<a href="https://pubmed.ncbi.nlm.nih.gov/15316708/">Selective extraction study</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10831038/">HPLC fluorescence study</a> · <a href="BPA.html">Original simulator</a></details></main>
+<script>
+const $=id=>document.getElementById(id)
+const params=[['BPA (µg/L)',1,0,1000],['Other (equiv. µg/L)',0,0,1000],['Volume ratio (×)',100,1,500],['BPA recovery (%)',80,1,100],['Other recovery (%)',1,0,100],['Readings averaged',64,1,1000],['Drift SD (counts)',0.1,0,10]]
+$('inputs').innerHTML=params.map(([label,v,min,max],i)=>'<label>'+label+'<input type="number" id="p'+i+'" min="'+min+'" max="'+max+'" step="'+(i===5?1:'any')+'" value="'+v+'"></label>').join('')
+const fields=params.map((_,i)=>$('p'+i))
+function test(c,x,r){fields[0].value=c;fields[1].value=x;fields[4].value=r;run()}
+let seed=42
+function rand(){seed=(1664525*seed+1013904223)>>>0;return (seed+.5)/4294967296}
+const noise=Array.from({length:10000},()=>Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand()))
+function run(){
+for(let f of fields)if(!f.value||!f.validity.valid){$('output').textContent='Enter a value from '+f.min+' to '+f.max+' for '+f.parentNode.textContent;return}
+let [c,x,v,b,r,n,d]=fields.map(f=>+f.value)
+function card(name,N,g,h){
+let sd=Math.sqrt(2*((4+1/12)/N+d*d)),k=4000/228290000
+let drop=z=>900*(1-10**(-k*z)), threshold=3*sd
+let rate=z=>noise.filter(t=>drop(z)+t*sd>threshold).length/100
+let p=rate(c*g+x*h),fp=rate(x*h),mid=-Math.log10(1-threshold/900)/k/g
+return '<section><small>'+name+'</small><div class="grid"><div>Signal frequency<strong>'+p.toFixed(2)+'%</strong></div><div>Without BPA¹<strong>'+fp.toFixed(2)+'%</strong></div><div>50% trigger point<strong>'+mid.toPrecision(3)+' µg/L</strong></div></div><aside><div style="height:12px;border-radius:10px;background:#08867c;width:'+p+'%"></div></aside>Expected drop '+drop(c*g+x*h).toFixed(3)+' counts · Threshold '+threshold.toFixed(3)+' counts</section>'
+}
+$('output').innerHTML=card('01 / ORIGINAL',1,1,1)+card('02 / AVERAGING ONLY',n,1,1)+card('03 / SELECTIVE EXTRACTION + AVERAGING',n,v*b/100,v*r/100)+'<p>¹ False alarm frequency with the same other chemical and BPA set to zero. A high value means the detector can be fooled.</p>'
+}
+fields.forEach(f=>f.oninput=run);run()
+</script></html>

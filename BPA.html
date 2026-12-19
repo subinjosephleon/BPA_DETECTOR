@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPA • Optical bench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f6;color:#142f43;font:16px/1.5 system-ui}main{max-width:1040px;margin:auto;padding:4vw 18px}h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.045em;margin:6px 0}small,b,summary{font-weight:650}small{letter-spacing:.13em;color:#126960}p{margin:6px 0 18px}section,details{background:white;padding:22px;border-radius:18px;margin:14px 0}section.bench{background:#102638;color:white;padding:12px}svg{display:block;width:100%}text{fill:#def3ff;text-anchor:middle;font:16px system-ui}button,input{font:inherit;border-radius:8px;padding:9px;border:1px solid #b5cad2;background:white;color:inherit}button,summary{cursor:pointer}button:hover,button:focus{background:#dbf4ef}input{display:block;width:100%;margin-top:5px}label{font-size:14px;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}strong{display:block;font-size:25px}#result{border-left:6px solid var(--led)}#lamp{fill:var(--led)}#off{fill:#516678}#signal{height:12px;background:#078877;border-radius:10px}aside{background:#e5edf1;border-radius:10px;margin:12px 0}a{color:#006a72}summary{margin-bottom:10px}
+</style>
+<main><small>VIRTUAL LAB &nbsp; / &nbsp; UV ABSORPTION</small><h1>Can we detect BPA in water?</h1>
+<p>Compare a water blank with a simulated sample at 278 nm. Try the BPA spike, then switch to the other absorber and compare the readings.</p>
+<section class="bench"><svg viewBox="0 0 780 206" role="img" aria-label="UV source shining through a quartz water cell onto a detector connected to an Arduino Uno and two indicator lights">
+<defs><linearGradient id="glass"><stop stop-color="#99ebff"/><stop offset=".3" stop-color="#348bae"/><stop offset="1" stop-color="#72cce6"/></linearGradient></defs>
+<path d="M486 84H580V72H692V47H712M486 100H566V119H692V147H712" stroke="#70b8c5" stroke-width="3" fill="none"/>
+<rect x="548" y="47" width="112" height="99" rx="10" fill="#087a82"/><path stroke="#142232" stroke-width="10" stroke-dasharray="6 3" d="M559 59H650M559 134H650"/><text x="604" y="102">UNO</text>
+<circle id="lamp" cx="717" cy="47" r="13"/><circle id="off" cx="717" cy="147" r="13"/><text x="717" y="83">Signal</text><text x="717" y="124">Below</text>
+<rect x="227" y="16" width="86" height="138" rx="4" fill="#25475e" stroke="#c0edff" stroke-width="3"/><rect x="232" y="51" width="76" height="98" fill="url(#glass)"/>
+<path d="M85 94H270" stroke="#c89aff" stroke-width="12"/><path id="beam" d="M270 94H450" stroke="#c89aff" stroke-width="12"/>
+<rect x="45" y="55" width="59" height="78" rx="6" fill="#738ca3"/><path stroke="#b4c6d7" stroke-width="7" d="M36 51V137M49 51V137M62 51V137"/><circle cx="98" cy="94" r="13" fill="#eedaff"/>
+<rect x="433" y="54" width="62" height="80" rx="7" fill="#318291"/><circle cx="454" cy="94" r="17" fill="#12293c" stroke="#afdae5" stroke-width="5"/>
+<text x="77" y="185">278 nm LED</text><text x="270" y="185">Quartz cell</text><text x="464" y="185">UV detector</text><text x="604" y="185">10-bit ADC</text></svg></section>
+<section><div class="row"><button onclick="preset(0,0)">Water blank</button><button onclick="preset(1,0)">Trace BPA</button><button onclick="preset(1000,0)">BPA spike</button><button onclick="preset(0,4000/228290)">Other absorber</button></div>
+<div class="grid">
+<label>BPA (µg/L)<input type="number" id="c" min="0" max="10000" step="any" value="1"></label>
+<label>Path length (cm)<input type="number" id="l" min=".1" max="10" step="any" value="1"></label>
+<label>Other absorbance / cm<input type="number" id="a" min="0" max=".1" step="any" value="0"></label>
+<label>Noise SD (ADC counts)<input type="number" id="n" min=".2" max="20" step="any" value="2"></label></div></section>
+<section id="result" aria-live="polite"></section>
+<p><b>Interpret the LEDs carefully.</b> Red means extra UV absorption. Green means the signal fell below the threshold. Neither light establishes BPA identity or drinking-water safety.</p>
+<details open><summary>How the simulation works</summary>
+<p>Beer–Lambert model at 278 nm, using approximate molar absorptivity 4,000 L/(mol·cm) and BPA molar mass 228.29 g/mol. For concentration C in µg/L and path length L in cm, A = L × (4000 C / 228290000 + other absorbance per cm). Transmission = 10<sup>−A</sup>.</p>
+<p>The simulated blank averages 900 counts. Each trial takes one blank and one sample reading with independent Gaussian noise, rounded to 0–1023. Red lights when the drop exceeds three times the modeled standard deviation of the difference, including approximate rounding noise. The LED shows trial 1. The bar shows the fraction of 10,000 trials that triggered red. A fixed random seed makes comparisons reproducible.</p>
+<p>These are illustrative assumptions. The model omits drift, stray light and LED bandwidth. Measure actual blank variability and known standards before estimating real sensitivity. The presets are synthetic examples.</p>
+<a href="https://library.dphen1.com/documents/papers/Alsudir-Electrophoresis-2012.pdf#page=4">Absorptivity reference</a> · <a href="https://academic.oup.com/aoac-publications/book/45491/chapter-abstract/445535334">AOAC 2017.15 confirmation by LC-MS/MS</a></details></main>
+<script>
+const el=id=>document.getElementById(id), fields=['c','l','a','n'].map(el)
+function preset(c,a){fields[0].value=c;fields[2].value=a;run()}
+function run(){
+let out=el('result')
+if(fields.some(x=>!x.value||!x.validity.valid)){out.textContent='Enter values within the displayed input limits. '+fields.map(x=>x.validationMessage).join(' ');document.documentElement.style.setProperty('--led','#516678');el('off').style.fill='#516678';return}
+let [c,l,a,n]=fields.map(x=>+x.value), A=l*(4000*c/228290000+a), t=10**(-A), limit=3*Math.sqrt(2*(n*n+1/12)), seed=12457
+function random(){seed=(1664525*seed+1013904223)>>>0;return (seed+.5)/4294967296}
+function read(x){return Math.max(0,Math.min(1023,Math.round(x+n*Math.sqrt(-2*Math.log(random()))*Math.cos(2*Math.PI*random()))))}
+let hits=0,b,s
+for(let i=0;i<10000;i++){let blank=read(900),sample=read(900*t);if(!i){b=blank;s=sample}hits+=blank-sample>limit}
+let red=b-s>limit
+document.documentElement.style.setProperty('--led',red?'#ff635e':'#516678')
+el('off').style.fill=red?'#516678':'#53e8aa'
+el('beam').style.opacity=t
+out.innerHTML='<small>TRIAL 1</small><strong>'+(red?'UV signal detected':'Below detection threshold')+'</strong><p>Blank '+b+' → sample '+s+' counts. Red requires a drop of at least '+(Math.floor(limit)+1)+' counts.</p><div class="grid"><div>Model absorbance<strong>'+A.toFixed(6)+'</strong></div><div>Expected drop<strong>'+(900*(1-t)).toFixed(3)+'</strong>ADC counts</div><div>Red light frequency<strong>'+(hits/100).toFixed(2)+'%</strong>in 10,000 trials</div></div><aside><div id="signal" style="width:'+hits/100+'%"></div></aside>'
+}
+fields.forEach(x=>x.oninput=run);run()
+</script></html>

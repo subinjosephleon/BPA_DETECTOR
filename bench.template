@@ -1,0 +1,102 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>BPA • 3D optical bench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1823;color:#edf6ff;font:15px/1.5 system-ui}main{max-width:1350px;margin:auto;padding:24px}small{color:#75ded0;letter-spacing:2px;font-weight:bold}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:4px 0 18px}article{display:grid;grid-template-columns:1fr 320px;gap:15px}section,aside{border-radius:18px;background:#152939;overflow:hidden;position:relative}aside{padding:20px}canvas{display:block;width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}section{min-height:450px;background:radial-gradient(#36536a,#132636)}nav,footer{position:absolute;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:6px}nav{top:14px}footer{bottom:12px;color:#c1d5e2;font-size:13px}button,input{font:inherit}button{background:#233f53;color:white;border:1px solid #486478;border-radius:9px;padding:8px 12px;cursor:pointer}button:hover,button.active,#run{background:#76e2ce;color:#08272e}input{width:100%;accent-color:#76e2ce}label{display:block;margin-top:18px}output{float:right;color:#85ebda}#run{width:100%;font-weight:bold;margin:18px 0}#read{background:#0b1c29;border-radius:12px;padding:15px;font:15px/1.9 monospace}p{color:#c1d5e2}b{font-size:17px}a{color:#85ebda}@media(max-width:850px){article{grid-template-columns:1fr}main{padding:12px}section{min-height:390px}}
+</style><main><small>UV LAB &nbsp; / &nbsp; DIGITAL PROTOTYPE 01</small><h1>BPA screening bench</h1>
+<article><section id="stage"><canvas id="view"></canvas><nav><button id="home">Reset view</button><button id="lid">Close lid</button><button id="explode">Explode</button><button id="labels" class="active">Labels</button></nav><footer>Drag to rotate · Scroll or pinch to zoom · UV beam shown in violet</footer></section>
+<aside><small>SIMULATED WATER SAMPLE</small><p><button id="blank">Blank</button> <button id="trace">Trace</button> <button id="spike">Spike</button> <button id="other">Interference only</button></p>
+<label>BPA <output id="cv"></output><input id="c" type="range" min="0" max="3000" value="1000"></label>
+<label>Other UV absorption <output id="av"></output><input id="a" type="range" min="0" max=".05" step=".0001" value="0"></label>
+<button id="run">Measure sample</button><div id="read" aria-live="polite"></div>
+<p>Red indicates a UV signal. Green means below threshold. Neither identifies BPA or confirms water safety.</p></aside></article>
+<p>Try <b>Spike</b>, then <b>Interference only</b>. Both give the same rounded detector reading even though the second sample contains no BPA.</p>
+<details><summary>Model assumptions and limitations</summary><p>278 nm source · 1 cm quartz cell · linear detector · zero dark offset · 900-count blank. A = 4000 × BPA (µg/L) / 228290000 + other absorption. The Uno reads round(900 × 10⁻ᴬ). A drop of 9 counts triggers red. This illustrative threshold and the optical response need experimental calibration. This view omits random noise. <a href="BPA.html">Explore detector noise</a>.</p><p>Concept geometry with schematic wiring. No fabrication tolerances, electrical validation or physical UV protection are modeled. The lid is a visual cutaway control.</p></details></main>
+<script>/*LICENSE*/
+LIBRARY
+</script><script>
+const T=THREE,$=id=>document.getElementById(id),scene=new T.Scene(),parts=[],tags=[]
+function part(name,x,y,z,dx=0,dy=0,dz=0){
+let g=new T.Group();g.name=name;scene.add(g);g.position.set(x,y,z);parts.push([g,g.position.clone(),new T.Vector3(dx,dy,dz)]);return g}
+function mesh(g,geo,col,x,y,z,opacity=1){
+let m=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,roughness:.48,metalness:.17,transparent:opacity<1,opacity,depthWrite:opacity===1}));m.position.set(x,y,z);g.add(m);return m}
+function box(g,x,y,z,w,h,d,c,o){return mesh(g,new T.BoxGeometry(w,h,d),c,x,y,z,o)}
+function cyl(g,x,y,z,r,h,c,axis='y'){let m=mesh(g,new T.CylinderGeometry(r,r,h,32),c,x,y,z);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='z')m.rotation.x=Math.PI/2;return m}
+const steel=0xa6bbc6,dark=0x192932,ink=0x0d1720,caseC=0xd0dee3,gold=0xe3ac49,teal=0x008997
+let base=part('Housing',0,0,0),cover=part('Lid',0,3.35,0,0,3,0)
+box(base,0,0,0,14,.44,7,caseC);box(base,0,.24,0,13.6,.08,6.6,dark)
+for(let s of [-1,1]){
+box(base,s*6.9,1.65,0,.2,3,7,caseC);box(base,0,.48,s*3.4,13.6,.55,.2,caseC)
+for(let t of [-1,1])cyl(base,6*s,-.34,2.8*t,.35,.25,ink)}
+box(base,0,1.85,-3.4,13.6,2.7,.2,caseC)
+box(cover,0,0,-2.1,14,.35,2.8,caseC);box(cover,-4.85,0,0,4.3,.35,1.4,caseC);box(cover,2.85,0,0,8.3,.35,1.4,caseC);box(cover,0,0,1.05,14,.35,.7,caseC);box(cover,-2.1,0,2.45,9.8,.35,2.1,caseC);box(cover,6.75,0,2.45,.5,.35,2.1,caseC);box(cover,0,-1.28,3.4,13.6,2.45,.2,caseC)
+let src=part('LED_and_heatsink',-5,1.77,0,-1,1,0),det=part('Photodiode',1,1.77,0,1,1,0),cell=part('Quartz_cell',-2,0,0,0,2.1,0)
+for(let g of [src,det]){box(g,0,-.75,0,.58,1.46,1.9,ink);box(g,0,0,0,.22,1.9,1.85,teal)
+for(let s of [-1,1])for(let t of [-1,1])cyl(g,.13,s*.75,t*.72,.075,.06,gold,'x')}
+for(let i=0;i<8;i++)box(src,-.22-i*.16,0,0,.085,2,2,steel)
+cyl(src,.24,0,0,.53,.29,steel,'x');let emitter=cyl(src,.41,0,0,.32,.1,0xba93ff,'x')
+cyl(det,-.23,0,0,.55,.32,steel,'x');cyl(det,-.42,0,0,.36,.1,ink,'x')
+box(base,-2,.54,0,1.7,.5,1.7,ink);box(cell,0,2.2,0,1.18,2.9,1.18,0xddffff,.27);box(cell,0,1.79,0,1,2,1,0x30caf5,.55);box(cell,0,3.72,0,1.24,.2,1.24,dark)
+let uno=part('Arduino_UNO',4.6,.58,-.36,1.5,1,0)
+box(uno,0,0,0,3.8,.15,3.1,0x007e9a)
+for(let s of [-1,1]){box(uno,0,.19,s*1.32,3.3,.28,.25,ink);for(let i=0;i<16;i++)box(uno,i*.2-1.5,.335,s*1.32,.09,.02,.1,gold)}
+box(uno,.25,.23,.53,2.2,.29,.54,ink);for(let i=0;i<14;i++)for(let s of [-1,1])box(uno,i*.15-.73,.18,.53+s*.32,.07,.2,.08,steel)
+box(uno,1.45,.41,-.65,1.04,.68,.82,steel);box(uno,1.98,.42,-.65,.04,.42,.61,ink)
+for(let i=0;i<3;i++)cyl(uno,-1.45+i*.38,.32,-.55,.16,.5,steel)
+let panel=part('Indicators',4.65,1.15,2.25,0,0,1)
+box(panel,0,0,0,3.5,1.7,1.35,dark)
+function lamp(x,c){cyl(panel,x,.89,0,.35,.12,steel);return mesh(panel,new T.SphereGeometry(.27,30,20),c,x,1,0)}
+let green=lamp(-.77,0x137843),red=lamp(.77,0x9e2222)
+let driver=part('Current_driver',-5,.45,2,0,0,1)
+box(driver,0,0,0,2.3,.14,1.25,teal);cyl(driver,-.5,.24,0,.4,.34,0xb66a32);box(driver,.5,.25,0,.65,.4,.73,ink)
+let wires=part('Leads',0,0,0)
+for(let i=0;i<3;i++){
+let z=1.35+i*.21
+let points=[[1,1.35,.85],[1.05,.57,z],[2,.43,z],[2.55,.7,.65+i*.2],[3.1,.94,.96]]
+mesh(wires,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),30,.046,8,false),[0xf29536,0xeb5252,0x283743][i],0,0,0)}
+let beam=cyl(base,-2,1.77,0,.075,5.1,0xd38bff,'x');beam.material.emissive.setHex(0x9f38ff)
+cover.visible=false
+// VIEWER
+const renderer=new T.WebGLRenderer({canvas:$('view'),alpha:true,antialias:true}),cam=new T.PerspectiveCamera(36,1,.1,150)
+renderer.setPixelRatio(Math.min(devicePixelRatio,2))
+scene.add(new T.HemisphereLight(0xffffff,0x98adc9,2))
+let sun=new T.DirectionalLight(0xfff7ed,2.3);sun.position.set(4,10,7);scene.add(sun)
+function tag(g,str,y,z=0){
+let c=document.createElement('canvas');c.width=512;c.height=88;let ctx=c.getContext('2d');ctx.fillStyle='#071a29ee';ctx.fillRect(0,0,512,88);ctx.fillStyle='#dbfffa';ctx.font='bold 44px Arial';ctx.textAlign='center';ctx.fillText(str,256,60)
+let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));s.renderOrder=10;s.scale.set(3.2,.55,1);s.position.set(0,y,z);g.add(s);tags.push(s)}
+tag(src,'278 nm LED',1.85);tag(cell,'Quartz cell',4.48);tag(det,'UV sensor',1.8);tag(uno,'Arduino Uno',1.8,-1.7);tag(driver,'LED driver',.55,1.25);tag(panel,'Indicators',0,1.35)
+let yaw,pitch,zoom,open=true,expanded=false,show=true
+function home(){yaw=.22;pitch=.81;zoom=1}
+home()
+function draw(){
+let w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
+let r=Math.max(19,27/cam.aspect)*zoom*(expanded?1.25:1),y=expanded?2.8:1.6
+cam.position.set(r*Math.sin(yaw)*Math.cos(pitch),y+r*Math.sin(pitch),r*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,y,0)
+parts.forEach(([g,p,d])=>g.position.copy(p).addScaledVector(d,+expanded))
+if(!open)panel.position.y=2.48;cover.visible=!open;wires.visible=!expanded;beam.visible=!expanded;tags.forEach(s=>s.visible=show&&open)
+renderer.render(scene,cam)}
+let pointers=new Map(),v=$('view')
+v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
+function scale(f){zoom=Math.min(2.5,Math.max(.43,zoom*f));draw()}
+v.onpointermove=e=>{let p=pointers.get(e.pointerId);if(!p)return
+if(pointers.size===1){yaw-=(e.clientX-p.clientX)*.009;pitch=Math.max(-1.45,Math.min(1.5,pitch+(e.clientY-p.clientY)*.009))}
+else{let q=[...pointers.values()].find(x=>x.pointerId!==e.pointerId),dist=x=>Math.max(1,Math.hypot(x.clientX-q.clientX,x.clientY-q.clientY));scale(dist(p)/dist(e))}
+pointers.set(e.pointerId,e);draw()}
+v.onlostpointercapture=e=>pointers.delete(e.pointerId)
+v.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
+$('home').onclick=()=>{home();draw()}
+function mode(){$('lid').textContent=open?'Close lid':'Open lid';$('explode').textContent=expanded?'Assemble':'Explode';draw()}
+$('lid').onclick=()=>{expanded=false;open=!open;mode()}
+$('explode').onclick=()=>{expanded=!expanded;open=true;mode()}
+$('labels').onclick=()=>{show=!show;$('labels').classList.toggle('active',show);draw()}
+function measure(){
+let c=+$('c').value,a=+$('a').value,I=Math.round(900*10**(-4000*c/228290000-a)),hit=900-I>=9
+$('cv').textContent=c+' µg/L';$('av').textContent=a.toFixed(4)
+red.material.emissive.setHex(hit?0xff1919:0);green.material.emissive.setHex(hit?0:0x15ff72)
+$('read').innerHTML='<b style="color:'+(hit?'#ff9088':'#71efb3')+'">'+(hit?'● UV signal':'● Below threshold')+'</b><br>Blank &nbsp; 900 counts<br>Sample &nbsp;'+I+' counts<br>Measured A &nbsp;'+Math.log10(900/I).toFixed(5)
+draw()}
+for(let [id,c,a] of [['blank',0,0],['trace',1,0],['spike',1000,0],['other',0,.0175]])$(id).onclick=()=>{$('c').value=c;$('a').value=a;measure()}
+$('a').oninput=$('c').oninput=measure
+$('run').onclick=()=>{expanded=false;open=true;mode();measure();$('read').animate([{opacity:.1},{opacity:1}],450)}
+window.onresize=draw;measure()
+</script></html>
+
+
