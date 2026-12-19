@@ -6,7 +6,7 @@ global.THREE=require('./three.min.js')
 eval(code.split('// VIEWER')[0]+';exportObj(scene)')
 function exportObj(scene){
 let obj='mtllib BPA.mtl\n',mtl='',index=1;scene.updateMatrixWorld()
-scene.traverse(m=>{if(!m.isMesh||m.parent.name==='Lid'||m===undefined)return
+scene.traverse(m=>{if(!m.isMesh||m.parent.name==='Lid'||!m.visible)return
 let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,p=g.attributes.position,col=m.material.color.clone().convertLinearToSRGB()
 obj+='o '+m.parent.name+'_'+m.id+'\nusemtl m'+m.id+'\n'
 mtl+='newmtl m'+m.id+'\nKd '+col.toArray().join(' ')+'\nd '+m.material.opacity+'\n'

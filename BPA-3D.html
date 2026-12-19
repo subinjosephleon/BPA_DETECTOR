@@ -1,15 +1,18 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>BPA • 3D optical bench</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1823;color:#edf6ff;font:15px/1.5 system-ui}main{max-width:1350px;margin:auto;padding:24px}small{color:#75ded0;letter-spacing:2px;font-weight:bold}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:4px 0 18px}article{display:grid;grid-template-columns:1fr 320px;gap:15px}section,aside{border-radius:18px;background:#152939;overflow:hidden;position:relative}aside{padding:20px}canvas{display:block;width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}section{min-height:450px;background:radial-gradient(#36536a,#132636)}nav,footer{position:absolute;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:6px}nav{top:14px}footer{bottom:12px;color:#c1d5e2;font-size:13px}button,input{font:inherit}button{background:#233f53;color:white;border:1px solid #486478;border-radius:9px;padding:8px 12px;cursor:pointer}button:hover,button.active,#run{background:#76e2ce;color:#08272e}input{width:100%;accent-color:#76e2ce}label{display:block;margin-top:18px}output{float:right;color:#85ebda}#run{width:100%;font-weight:bold;margin:18px 0}#read{background:#0b1c29;border-radius:12px;padding:15px;font:15px/1.9 monospace}p{color:#c1d5e2}b{font-size:17px}a{color:#85ebda}@media(max-width:850px){article{grid-template-columns:1fr}main{padding:12px}section{min-height:390px}}
-</style><main><small>UV LAB &nbsp; / &nbsp; DIGITAL PROTOTYPE 01</small><h1>BPA screening bench</h1>
-<article><section id="stage"><canvas id="view"></canvas><nav><button id="home">Reset view</button><button id="lid">Close lid</button><button id="explode">Explode</button><button id="labels" class="active">Labels</button></nav><footer>Drag to rotate · Scroll or pinch to zoom · UV beam shown in violet</footer></section>
-<aside><small>SIMULATED WATER SAMPLE</small><p><button id="blank">Blank</button> <button id="trace">Trace</button> <button id="spike">Spike</button> <button id="other">Interference only</button></p>
-<label>BPA <output id="cv"></output><input id="c" type="range" min="0" max="3000" value="1000"></label>
-<label>Other UV absorption <output id="av"></output><input id="a" type="range" min="0" max=".05" step=".0001" value="0"></label>
-<button id="run">Measure sample</button><div id="read" aria-live="polite"></div>
-<p>Red indicates a UV signal. Green means below threshold. Neither identifies BPA or confirms water safety.</p></aside></article>
-<p>Try <b>Spike</b>, then <b>Interference only</b>. Both give the same rounded detector reading even though the second sample contains no BPA.</p>
-<details><summary>Model assumptions and limitations</summary><p>278 nm source · 1 cm quartz cell · linear detector · zero dark offset · 900-count blank. A = 4000 × BPA (µg/L) / 228290000 + other absorption. The Uno reads round(900 × 10⁻ᴬ). A drop of 9 counts triggers red. This illustrative threshold and the optical response need experimental calibration. This view omits random noise. <a href="BPA.html">Explore detector noise</a>.</p><p>Concept geometry with schematic wiring. No fabrication tolerances, electrical validation or physical UV protection are modeled. The lid is a visual cutaway control.</p></details></main>
+select{background:#233f53;color:white;border:1px solid #486478;padding:8px;width:100%;border-radius:8px}#cases{display:flex;flex-wrap:wrap;gap:5px}#cases button{padding:5px 8px}#read{line-height:1.55}#run{margin:6px 0 12px}label{margin-top:7px}@media(min-width:851px){section{max-height:680px}}</style><main><small>UV LAB &nbsp; / &nbsp; DIGITAL PROTOTYPE 02</small><h1>Three-wavelength BPA screening</h1>
+<article><section id="stage"><canvas id="view"></canvas><nav><button id="home">Reset view</button><button id="lid">Close lid</button><button id="explode">Explode</button><button id="labels" class="active">Labels</button></nav><footer>Drag to rotate · Scroll or pinch to zoom · UV shown in false color</footer></section>
+<aside><small>WATER SAMPLE</small><p id="cases"><button>Blank</button> <button>Trace</button> <button>BPA</button> <button>Flat background</button> <button>Mixture</button> <button>Mismatch</button> <button>Mimic</button></p>
+<label>BPA <output id="cv"></output><input id="c" type="range" min="0" max="100" step=".5" value="10"></label>
+<label>Other A at 278 nm <output id="av"></output><input id="a" type="range" min="0" max=".05" step=".0001" value=".012"></label>
+<select id="profile" aria-label="Interference profile"><option>Flat spectrum</option><option>Sloped spectrum</option><option>BPA-like spectrum</option></select>
+<label style="margin:8px 0"><input style="width:auto" type="checkbox" id="mip" checked> MIP extraction · 100× volume ratio</label>
+<button id="run">Scan three wavelengths</button><div id="read" aria-live="polite"></div></aside></article>
+<p><b>Try Mismatch, then Mimic.</b> Yellow flags a spectrum that does not fit the model. A mimic can trigger red even with zero BPA. Green means below the corrected threshold. No result establishes identity or water safety.</p>
+<details><summary>How the demonstration works</summary><p>The cartridge is a separate preparation step. Transfer the extract to the quartz cell. Assumed recoveries are 80% for BPA, 1% for flat or sloped background and 30% for a mimic. Disable extraction to compare untreated water. The cartridge remains visible for reference.</p>
+<p>At 278 nm, BPA absorbance before extraction is 4000 × µg/L / 228290000. Synthetic relative spectra in 255, 278, 310 nm order are [0.25, 1, 0.02] for BPA and mimic, [1, 1, 1] for flat and [1.6, 1, 0.4] for sloped. Each channel uses a dark-corrected blank of 24000 counts and rounded transmission. Noise and drift are omitted.</p>
+<p>Corrected = A278 − (A255 + A310)/2. Yellow takes priority for a channel or corrected value below −0.005, or if |A255 − A310 − 0.23 × corrected / 0.865| exceeds 0.003. Otherwise red means corrected above 0.005. Coefficients and thresholds are hypothetical. The diagram omits detailed wiring and optical coupling. <a href="BPA-upgrade.html">Explore noise and recovery</a>.</p></details></main>
 <script>/*The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -60,7 +63,20 @@ let src=part('LED_and_heatsink',-5,1.77,0,-1,1,0),det=part('Photodiode',1,1.77,0
 for(let g of [src,det]){box(g,0,-.75,0,.58,1.46,1.9,ink);box(g,0,0,0,.22,1.9,1.85,teal)
 for(let s of [-1,1])for(let t of [-1,1])cyl(g,.13,s*.75,t*.72,.075,.06,gold,'x')}
 for(let i=0;i<8;i++)box(src,-.22-i*.16,0,0,.085,2,2,steel)
-cyl(src,.24,0,0,.53,.29,steel,'x');let emitter=cyl(src,.41,0,0,.32,.1,0xba93ff,'x')
+const colors=[0x809aff,0xc382ff,0xff89df],emitters=[],rays=[]
+for(let i=0;i<3;i++){
+ let z=(i-1)*.56
+ cyl(src,.24,0,z,.25,.29,steel,'x')
+ emitters.push(cyl(src,.41,0,z,.19,.1,colors[i],'x'))
+ let path=new T.CatmullRomCurve3([new T.Vector3(-4.56,1.77,z),new T.Vector3(-3.5,1.77,0),new T.Vector3(-2,1.77,0),new T.Vector3(.54,1.77,0)])
+ rays.push(mesh(base,new T.TubeGeometry(path,36,.058,10,false),colors[i],0,0,0))
+}
+let cart=part('MIP_cartridge',-4.75,.3,-2.32,-1,1,-1)
+cyl(cart,0,.21,0,.62,.4,dark);cyl(cart,0,.85,0,.18,1,steel)
+cyl(cart,0,2,0,.47,1.7,0x96e2df);cyl(cart,0,1.64,0,.48,.69,0xde934d);cyl(cart,0,2.9,0,.59,.18,caseC)
+let adc=part('ADS1115',1.98,.55,2.36,0,.8,1)
+box(adc,0,0,0,1.68,.13,1.2,0x814aad);box(adc,0,.16,0,.65,.19,.5,ink)
+for(let i=0;i<7;i++)cyl(adc,.2*i-.6,.12,.44,.058,.16,gold)
 cyl(det,-.23,0,0,.55,.32,steel,'x');cyl(det,-.42,0,0,.36,.1,ink,'x')
 box(base,-2,.54,0,1.7,.5,1.7,ink);box(cell,0,2.2,0,1.18,2.9,1.18,0xddffff,.27);box(cell,0,1.79,0,1,2,1,0x30caf5,.55);box(cell,0,3.72,0,1.24,.2,1.24,dark)
 let uno=part('Arduino_UNO',4.6,.58,-.36,1.5,1,0)
@@ -72,7 +88,7 @@ for(let i=0;i<3;i++)cyl(uno,-1.45+i*.38,.32,-.55,.16,.5,steel)
 let panel=part('Indicators',4.65,1.15,2.25,0,0,1)
 box(panel,0,0,0,3.5,1.7,1.35,dark)
 function lamp(x,c){cyl(panel,x,.89,0,.35,.12,steel);return mesh(panel,new T.SphereGeometry(.27,30,20),c,x,1,0)}
-let green=lamp(-.77,0x137843),red=lamp(.77,0x9e2222)
+let green=lamp(-1,0x137843),yellow=lamp(0,0xc78408),red=lamp(1,0x9e2222)
 let driver=part('Current_driver',-5,.45,2,0,0,1)
 box(driver,0,0,0,2.3,.14,1.25,teal);cyl(driver,-.5,.24,0,.4,.34,0xb66a32);box(driver,.5,.25,0,.65,.4,.73,ink)
 let wires=part('Leads',0,0,0)
@@ -80,7 +96,7 @@ for(let i=0;i<3;i++){
 let z=1.35+i*.21
 let points=[[1,1.35,.85],[1.05,.57,z],[2,.43,z],[2.55,.7,.65+i*.2],[3.1,.94,.96]]
 mesh(wires,new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p))),30,.046,8,false),[0xf29536,0xeb5252,0x283743][i],0,0,0)}
-let beam=cyl(base,-2,1.77,0,.075,5.1,0xd38bff,'x');beam.material.emissive.setHex(0x9f38ff)
+rays.forEach((r,i)=>r.visible=i===1);let channel=1
 cover.visible=false
 // VIEWER
 const renderer=new T.WebGLRenderer({canvas:$('view'),alpha:true,antialias:true}),cam=new T.PerspectiveCamera(36,1,.1,150)
@@ -90,7 +106,7 @@ let sun=new T.DirectionalLight(0xfff7ed,2.3);sun.position.set(4,10,7);scene.add(
 function tag(g,str,y,z=0){
 let c=document.createElement('canvas');c.width=512;c.height=88;let ctx=c.getContext('2d');ctx.fillStyle='#071a29ee';ctx.fillRect(0,0,512,88);ctx.fillStyle='#dbfffa';ctx.font='bold 44px Arial';ctx.textAlign='center';ctx.fillText(str,256,60)
 let tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;let s=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));s.renderOrder=10;s.scale.set(3.2,.55,1);s.position.set(0,y,z);g.add(s);tags.push(s)}
-tag(src,'278 nm LED',1.85);tag(cell,'Quartz cell',4.48);tag(det,'UV sensor',1.8);tag(uno,'Arduino Uno',1.8,-1.7);tag(driver,'LED driver',.55,1.25);tag(panel,'Indicators',0,1.35)
+tag(src,'3 UV LEDs',1.5,.7);tag(cart,'MIP cartridge',3.6);tag(adc,'ADS1115',.25,1.05);tag(cell,'Quartz cell',4.48);tag(det,'UV sensor',1.8);tag(uno,'Arduino Uno',1.8,-1.7);tag(driver,'LED driver',.55,1.25);tag(panel,'Status',0,1.35)
 let yaw,pitch,zoom,open=true,expanded=false,show=true
 function home(){yaw=.22;pitch=.81;zoom=1}
 home()
@@ -99,7 +115,7 @@ let w=$('stage').clientWidth,h=$('stage').clientHeight;renderer.setSize(w,h,fals
 let r=Math.max(19,27/cam.aspect)*zoom*(expanded?1.25:1),y=expanded?2.8:1.6
 cam.position.set(r*Math.sin(yaw)*Math.cos(pitch),y+r*Math.sin(pitch),r*Math.cos(yaw)*Math.cos(pitch));cam.lookAt(0,y,0)
 parts.forEach(([g,p,d])=>g.position.copy(p).addScaledVector(d,+expanded))
-if(!open)panel.position.y=2.48;cover.visible=!open;wires.visible=!expanded;beam.visible=!expanded;tags.forEach(s=>s.visible=show&&open)
+if(!open)panel.position.y=2.48;cover.visible=!open;wires.visible=!expanded;rays.forEach((r,i)=>{r.visible=!expanded&&channel===i;r.material.emissive.setHex(colors[i]);emitters[i].material.emissive.setHex(channel===i?colors[i]:0)});tags.forEach(s=>s.visible=show&&open)
 renderer.render(scene,cam)}
 let pointers=new Map(),v=$('view')
 v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)}
@@ -115,16 +131,43 @@ function mode(){$('lid').textContent=open?'Close lid':'Open lid';$('explode').te
 $('lid').onclick=()=>{expanded=false;open=!open;mode()}
 $('explode').onclick=()=>{expanded=!expanded;open=true;mode()}
 $('labels').onclick=()=>{show=!show;$('labels').classList.toggle('active',show);draw()}
-function measure(){
-let c=+$('c').value,a=+$('a').value,I=Math.round(900*10**(-4000*c/228290000-a)),hit=900-I>=9
-$('cv').textContent=c+' µg/L';$('av').textContent=a.toFixed(4)
-red.material.emissive.setHex(hit?0xff1919:0);green.material.emissive.setHex(hit?0:0x15ff72)
-$('read').innerHTML='<b style="color:'+(hit?'#ff9088':'#71efb3')+'">'+(hit?'● UV signal':'● Below threshold')+'</b><br>Blank &nbsp; 900 counts<br>Sample &nbsp;'+I+' counts<br>Measured A &nbsp;'+Math.log10(900/I).toFixed(5)
-draw()}
-for(let [id,c,a] of [['blank',0,0],['trace',1,0],['spike',1000,0],['other',0,.0175]])$(id).onclick=()=>{$('c').value=c;$('a').value=a;measure()}
-$('a').oninput=$('c').oninput=measure
-$('run').onclick=()=>{expanded=false;open=true;mode();measure();$('read').animate([{opacity:.1},{opacity:1}],450)}
-window.onresize=draw;measure()
+const presets=[[0,0,0],[1,0,0],[10,0,0],[0,.012,0],[10,.012,0],[0,.012,1],[0,.0005,2]]
+function simulate(c,a,p,mip){
+ const target=[.25,1,.02],other=[[1,1,1],[1.6,1,.4],target][p]
+ const A=target.map((k,i)=>{
+ let absorb=k*4000*c/228290000*(mip?80:1)+other[i]*a*(mip&&p===2?30:1)
+ let count=Math.round(24000*10**(-absorb))
+ return count<100?NaN:Math.log10(24000/count)
+ })
+ let [x,y,z]=A,q=y-.5*(x+z)
+ let state=!A.every(Number.isFinite)||Math.min(...A,q)<-.005||Math.abs(x-z-.23*q/.865)>.003?1:q>.005?2:0
+ return {A,q,state}
+}
+let timer
+function measure(scan=false){
+ clearTimeout(timer)
+ const c=+$('c').value,a=+$('a').value,p=$('profile').selectedIndex,m=$('mip').checked
+ $('cv').textContent=c+' µg/L';$('av').textContent=a.toFixed(4)
+ let {A,q,state}=simulate(c,a,p,m)
+ function paint(step){
+ channel=step===3?1:step
+ ;[green,yellow,red].forEach((lamp,i)=>lamp.material.emissive.setHex(step===3&&state===i?[0x16ff81,0xffc400,0xff2020][i]:0))
+ let title=step===3?['Below threshold','Inconclusive','BPA-like signal'][state]:'Scanning '+[255,278,310][step]+' nm'
+ $('read').innerHTML='<b style="color:'+ (step===3?['#75eaba','#ffdb60','#ff9389'][state]:'#badcff')+'">● '+title+'</b><br>'+A.map((v,i)=>[255,278,310][i]+' nm &nbsp; '+(i<=step?v.toFixed(5):'…')).join('<br>')+'<br>Corrected '+(step===3?q.toFixed(5):'…')
+ draw()
+ if(step<3)timer=setTimeout(()=>paint(step+1),650)
+ }
+ paint(scan?0:3)
+}
+let buttons=[...$('cases').children]
+function select(i){
+ buttons.forEach((b,j)=>b.classList.toggle('active',i===j))
+ if(i>=0){let [c,a,p]=presets[i];$('c').value=c;$('a').value=a;$('profile').selectedIndex=p}
+ measure()
+}
+buttons.forEach((b,i)=>b.onclick=()=>select(i))
+for(let id of ['a','c','profile'])$(id).oninput=()=>select(-1)
+$('mip').onchange=()=>measure()
+$('run').onclick=()=>{expanded=false;open=true;mode();measure(true)}
+window.onresize=draw;select(4)
 </script></html>
-
-
