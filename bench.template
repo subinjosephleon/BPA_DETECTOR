@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>BPA • 3D optical bench</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b1823;color:#edf6ff;font:15px/1.5 system-ui}main{max-width:1350px;margin:auto;padding:24px}small{color:#75ded0;letter-spacing:2px;font-weight:bold}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-1px;margin:4px 0 18px}article{display:grid;grid-template-columns:1fr 320px;gap:15px}section,aside{border-radius:18px;background:#152939;overflow:hidden;position:relative}aside{padding:20px}canvas{display:block;width:100%;height:100%;position:absolute;touch-action:none;cursor:grab}section{min-height:450px;background:radial-gradient(#36536a,#132636)}nav,footer{position:absolute;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:6px}nav{top:14px}footer{bottom:12px;color:#c1d5e2;font-size:13px}button,input{font:inherit}button{background:#233f53;color:white;border:1px solid #486478;border-radius:9px;padding:8px 12px;cursor:pointer}button:hover,button.active,#run{background:#76e2ce;color:#08272e}input{width:100%;accent-color:#76e2ce}label{display:block;margin-top:18px}output{float:right;color:#85ebda}#run{width:100%;font-weight:bold;margin:18px 0}#read{background:#0b1c29;border-radius:12px;padding:15px;font:15px/1.9 monospace}p{color:#c1d5e2}b{font-size:17px}a{color:#85ebda}@media(max-width:850px){article{grid-template-columns:1fr}main{padding:12px}section{min-height:390px}}
-select{background:#233f53;color:white;border:1px solid #486478;padding:8px;width:100%;border-radius:8px}#cases{display:flex;flex-wrap:wrap;gap:5px}#cases button{padding:5px 8px}#read{line-height:1.55}#run{margin:6px 0 12px}label{margin-top:7px}@media(min-width:851px){section{max-height:680px}}</style><main><small>UV LAB &nbsp; / &nbsp; DIGITAL PROTOTYPE 02</small><h1>Three-wavelength BPA screening</h1>
+select{background:#233f53;color:white;border:1px solid #486478;padding:8px;width:100%;border-radius:8px}#cases{display:flex;flex-wrap:wrap;gap:5px}#cases button{padding:5px 8px}#read{line-height:1.55}#run{margin:6px 0 12px}label{margin-top:7px}@media(min-width:851px){section{max-height:680px}}</style><main><small>UV LAB &nbsp; / &nbsp; DIGITAL PROTOTYPE 03</small><h1>Three-wavelength BPA screening</h1>
 <article><section id="stage"><canvas id="view"></canvas><nav><button id="home">Reset view</button><button id="lid">Close lid</button><button id="explode">Explode</button><button id="labels" class="active">Labels</button></nav><footer>Drag to rotate · Scroll or pinch to zoom · UV shown in false color</footer></section>
 <aside><small>WATER SAMPLE</small><p id="cases"><button>Blank</button> <button>Trace</button> <button>BPA</button> <button>Flat background</button> <button>Mixture</button> <button>Mismatch</button> <button>Mimic</button></p>
 <label>BPA <output id="cv"></output><input id="c" type="range" min="0" max="100" step=".5" value="10"></label>
@@ -9,10 +9,15 @@ select{background:#233f53;color:white;border:1px solid #486478;padding:8px;width
 <select id="profile" aria-label="Interference profile"><option>Flat spectrum</option><option>Sloped spectrum</option><option>BPA-like spectrum</option></select>
 <label style="margin:8px 0"><input style="width:auto" type="checkbox" id="mip" checked> MIP extraction · 100× volume ratio</label>
 <button id="run">Scan three wavelengths</button><div id="read" aria-live="polite"></div></aside></article>
-<p><b>Try Mismatch, then Mimic.</b> Yellow flags a spectrum that does not fit the model. A mimic can trigger red even with zero BPA. Green means below the corrected threshold. No result establishes identity or water safety.</p>
-<details><summary>How the demonstration works</summary><p>The cartridge is a separate preparation step. Transfer the extract to the quartz cell. Assumed recoveries are 80% for BPA, 1% for flat or sloped background and 30% for a mimic. Disable extraction to compare untreated water. The cartridge remains visible for reference.</p>
+<p><b>Try Mismatch, then Mimic.</b> Both LEDs stay off for an inconclusive result. A mimic can trigger red even with zero BPA. Green means below the corrected threshold. No result establishes identity or water safety.</p>
+<details open><summary>How the project works</summary>
+<p><b>1. Prepare the sample.</b> A molecularly imprinted polymer (MIP) cartridge captures some BPA and may also retain other chemicals. Transfer the concentrated extract to the quartz cell. Prepare a BPA-free blank the same way.</p>
+<p><b>2. Scan the water.</b> The Arduino switches on one UV source at a time. A photodiode measures transmitted light and the ADS1115 converts the voltage to numbers. Less light reaching the detector means higher absorbance.</p>
+<p><b>3. Compare the readings.</b> For each wavelength, A = log₁₀(blank intensity / sample intensity) after subtracting the dark reading. The controller subtracts the average of the two outer channels from the 278 nm reading and checks whether the three readings fit the assumed spectrum.</p>
+<p><b>Try it.</b> Select Mixture and press Scan three wavelengths. The model shows each reading in turn. Switch off MIP extraction and repeat. The same 10 µg/L sample falls below the threshold without enrichment. The software generates these readings from the sliders. It does not read an attached Arduino.</p></details>
+<details><summary>Simulation assumptions and calculation</summary><p>The cartridge is a separate preparation step. Transfer the extract to the quartz cell. Assumed recoveries are 80% for BPA, 1% for flat or sloped background and 30% for a mimic. Disable extraction to compare untreated water. The cartridge remains visible for reference.</p>
 <p>At 278 nm, BPA absorbance before extraction is 4000 × µg/L / 228290000. Synthetic relative spectra in 255, 278, 310 nm order are [0.25, 1, 0.02] for BPA and mimic, [1, 1, 1] for flat and [1.6, 1, 0.4] for sloped. Each channel uses a dark-corrected blank of 24000 counts and rounded transmission. Noise and drift are omitted.</p>
-<p>Corrected = A278 − (A255 + A310)/2. Yellow takes priority for a channel or corrected value below −0.005, or if |A255 − A310 − 0.23 × corrected / 0.865| exceeds 0.003. Otherwise red means corrected above 0.005. Coefficients and thresholds are hypothetical. The diagram omits detailed wiring and optical coupling. <a href="BPA-upgrade.html">Explore noise and recovery</a>.</p></details></main>
+<p>Corrected = A278 − (A255 + A310)/2. The result is inconclusive for a channel or corrected value below −0.005, or if |A255 − A310 − 0.23 × corrected / 0.865| exceeds 0.003. Otherwise red means corrected above 0.005. Coefficients and thresholds are hypothetical. The diagram omits detailed wiring and optical coupling. .</p></details></main>
 <script>/*LICENSE*/
 LIBRARY
 </script><script>
@@ -60,7 +65,7 @@ for(let i=0;i<3;i++)cyl(uno,-1.45+i*.38,.32,-.55,.16,.5,steel)
 let panel=part('Indicators',4.65,1.15,2.25,0,0,1)
 box(panel,0,0,0,3.5,1.7,1.35,dark)
 function lamp(x,c){cyl(panel,x,.89,0,.35,.12,steel);return mesh(panel,new T.SphereGeometry(.27,30,20),c,x,1,0)}
-let green=lamp(-1,0x137843),yellow=lamp(0,0xc78408),red=lamp(1,0x9e2222)
+let green=lamp(-.75,0x137843),red=lamp(.75,0x9e2222)
 let driver=part('Current_driver',-5,.45,2,0,0,1)
 box(driver,0,0,0,2.3,.14,1.25,teal);cyl(driver,-.5,.24,0,.4,.34,0xb66a32);box(driver,.5,.25,0,.65,.4,.73,ink)
 let wires=part('Leads',0,0,0)
@@ -123,9 +128,10 @@ function measure(scan=false){
  let {A,q,state}=simulate(c,a,p,m)
  function paint(step){
  channel=step===3?1:step
- ;[green,yellow,red].forEach((lamp,i)=>lamp.material.emissive.setHex(step===3&&state===i?[0x16ff81,0xffc400,0xff2020][i]:0))
+ green.material.emissive.setHex(step===3&&state===0?0x16ff81:0)
+ red.material.emissive.setHex(step===3&&state===2?0xff2020:0)
  let title=step===3?['Below threshold','Inconclusive','BPA-like signal'][state]:'Scanning '+[255,278,310][step]+' nm'
- $('read').innerHTML='<b style="color:'+ (step===3?['#75eaba','#ffdb60','#ff9389'][state]:'#badcff')+'">● '+title+'</b><br>'+A.map((v,i)=>[255,278,310][i]+' nm &nbsp; '+(i<=step?v.toFixed(5):'…')).join('<br>')+'<br>Corrected '+(step===3?q.toFixed(5):'…')
+ $('read').innerHTML='<b style="color:'+ (step===3?['#75eaba','#c1d5e2','#ff9389'][state]:'#badcff')+'">● '+title+'</b><br>'+A.map((v,i)=>[255,278,310][i]+' nm &nbsp; '+(i<=step?v.toFixed(5):'…')).join('<br>')+'<br>Corrected '+(step===3?q.toFixed(5):'…')
  draw()
  if(step<3)timer=setTimeout(()=>paint(step+1),650)
  }

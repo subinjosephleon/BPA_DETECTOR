@@ -3,7 +3,7 @@
 
 // Bench demonstration only. Replace the synthetic model with measured calibration.
 const byte UV[] = {4, 5, 6};  // 255, 278, 310 nm driver enables
-const byte RED = 8, GREEN = 9, YELLOW = 10, CLOSED = 7;
+const byte RED = 8, GREEN = 9, INCONCLUSIVE = 0, CLOSED = 7;
 const byte ADS_ADDRESS = 0x48;
 float blank[3];
 bool ready = false;
@@ -15,7 +15,6 @@ void off() {
 void light(byte pin) {
   digitalWrite(RED, pin == RED);
   digitalWrite(GREEN, pin == GREEN);
-  digitalWrite(YELLOW, pin == YELLOW);
 }
 
 bool conversion(float &value) {
@@ -68,7 +67,7 @@ byte classify(float a, float b, float c) {
   float corrected = b - 0.5f*(a+c);
   float residual = a-c-0.23f*corrected/0.865f;
   if (a < -0.005f || b < -0.005f || c < -0.005f ||
-      corrected < -0.005f || fabs(residual) > 0.003f) return YELLOW;
+      corrected < -0.005f || fabs(residual) > 0.003f) return INCONCLUSIVE;
   return corrected > 0.005f ? RED : GREEN;
 }
 
@@ -78,7 +77,6 @@ void setup() {
   pinMode(CLOSED, INPUT_PULLUP);
   pinMode(RED, OUTPUT);
   pinMode(GREEN, OUTPUT);
-  pinMode(YELLOW, OUTPUT);
   light(0);
   Wire.begin();
   #ifdef WIRE_HAS_TIMEOUT
@@ -98,7 +96,7 @@ void loop() {
   if ((!ref && !ready) || !scan(s)) {
     off();
     ready = false;
-    light(YELLOW);
+    light(INCONCLUSIVE);
     Serial.println(F("Check lid, ADC and intensity. Repeat B."));
     return;
   }
@@ -118,7 +116,7 @@ void loop() {
   Serial.println(s[1]-0.5f*(s[0]+s[2]), 6);
   byte result = classify(s[0],s[1],s[2]);
   light(result);
-  if (result == YELLOW) Serial.println(F("Inconclusive spectrum"));
+  if (result == INCONCLUSIVE) Serial.println(F("Inconclusive spectrum"));
   else if (result == RED) Serial.println(F("BPA-like signal, unconfirmed"));
   else Serial.println(F("Below corrected threshold"));
 }
